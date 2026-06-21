@@ -149,14 +149,22 @@ public class SmsService {
     }
 
     public static class SmsLogRow {
-        public final int id;
-        public final String studentName, parentPhone, message, status;
-        public final Timestamp sentAt;
+        private final int id;
+        private final String studentName, parentPhone, message, status;
+        private final Timestamp sentAt;
+
         public SmsLogRow(int id, String studentName, String parentPhone,
                          String message, String status, Timestamp sentAt) {
             this.id = id; this.studentName = studentName; this.parentPhone = parentPhone;
             this.message = message; this.status = status; this.sentAt = sentAt;
         }
+
+        public int       getId()          { return id; }
+        public String    getStudentName() { return studentName; }
+        public String    getParentPhone() { return parentPhone; }
+        public String    getMessage()     { return message; }
+        public String    getStatus()      { return status; }
+        public Timestamp getSentAt()      { return sentAt; }
     }
 
 
