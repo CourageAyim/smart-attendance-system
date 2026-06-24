@@ -23,23 +23,23 @@ public class TimetableSession {
     }
 
     private int    id;
-    private int    subjectId;
+    private int    offeringId;
     private String subjectName;   
     private String subjectCode;   
     private Day    dayOfWeek;
     private Time   startTime;
     private Time   endTime;
     private String venue;
-    private int    teacherId;     
-    private String teacherName;   
+    private int    teacherId;    
+    private String teacherName;  
 
     public TimetableSession() {}
 
     public int     getId()                  { return id; }
     public void    setId(int id)            { this.id = id; }
 
-    public int     getSubjectId()           { return subjectId; }
-    public void    setSubjectId(int v)      { this.subjectId = v; }
+    public int     getOfferingId()          { return offeringId; }
+    public void    setOfferingId(int v)     { this.offeringId = v; }
 
     public String  getSubjectName()         { return subjectName; }
     public void    setSubjectName(String v) { this.subjectName = v; }

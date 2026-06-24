@@ -25,17 +25,18 @@ public class AttendanceDAO {
         }
     }
 
-    public List<Attendance> getAttendanceBySessionAndDate(int sessionId, Date date) throws SQLException {
+    public List<Attendance> getAttendanceBySessionAndDate(int sessionId, Date date)
+            throws SQLException {
         String sql = "SELECT a.*, s.full_name AS student_name, "
                    + "sub.name AS subject_name, sub.code AS subject_code, "
                    + "u.full_name AS marked_by_name "
                    + "FROM attendance a "
                    + "JOIN students s ON a.student_id = s.id "
                    + "JOIN timetable_sessions ts ON a.session_id = ts.id "
-                   + "JOIN subjects sub ON ts.subject_id = sub.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
                    + "LEFT JOIN users u ON a.marked_by = u.id "
-                   + "WHERE a.session_id = ? AND a.attendance_date = ? "
-                   + "ORDER BY s.full_name";
+                   + "WHERE a.session_id=? AND a.attendance_date=? ORDER BY s.full_name";
         List<Attendance> list = new ArrayList<>();
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -55,9 +56,10 @@ public class AttendanceDAO {
                    + "FROM attendance a "
                    + "JOIN students s ON a.student_id = s.id "
                    + "JOIN timetable_sessions ts ON a.session_id = ts.id "
-                   + "JOIN subjects sub ON ts.subject_id = sub.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
                    + "LEFT JOIN users u ON a.marked_by = u.id "
-                   + "WHERE a.student_id = ? ORDER BY a.attendance_date DESC, ts.start_time";
+                   + "WHERE a.student_id=? ORDER BY a.attendance_date DESC";
         List<Attendance> list = new ArrayList<>();
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -69,18 +71,18 @@ public class AttendanceDAO {
         return list;
     }
 
-    
-    public List<Attendance> getAttendanceByStudentAndDate(int studentId, Date date) throws SQLException {
+    public List<Attendance> getAttendanceByStudentAndDate(int studentId, Date date)
+            throws SQLException {
         String sql = "SELECT a.*, s.full_name AS student_name, "
                    + "sub.name AS subject_name, sub.code AS subject_code, "
                    + "u.full_name AS marked_by_name "
                    + "FROM attendance a "
                    + "JOIN students s ON a.student_id = s.id "
                    + "JOIN timetable_sessions ts ON a.session_id = ts.id "
-                   + "JOIN subjects sub ON ts.subject_id = sub.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
                    + "LEFT JOIN users u ON a.marked_by = u.id "
-                   + "WHERE a.student_id = ? AND a.attendance_date = ? "
-                   + "ORDER BY ts.start_time";
+                   + "WHERE a.student_id=? AND a.attendance_date=? ORDER BY ts.start_time";
         List<Attendance> list = new ArrayList<>();
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -95,7 +97,7 @@ public class AttendanceDAO {
 
     public List<Integer> getStudentIdsWithIssuesToday() throws SQLException {
         String sql = "SELECT DISTINCT student_id FROM attendance "
-                   + "WHERE attendance_date = CURDATE() AND status IN ('ABSENT','LATE')";
+                   + "WHERE attendance_date=CURDATE() AND status IN ('ABSENT','LATE')";
         List<Integer> ids = new ArrayList<>();
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -106,7 +108,7 @@ public class AttendanceDAO {
     }
 
     public int countTodayByStatus(Status status) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date = CURDATE() AND status = ?";
+        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date=CURDATE() AND status=?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, status.name());
@@ -123,7 +125,8 @@ public class AttendanceDAO {
                    + "FROM attendance a "
                    + "JOIN students s ON a.student_id = s.id "
                    + "JOIN timetable_sessions ts ON a.session_id = ts.id "
-                   + "JOIN subjects sub ON ts.subject_id = sub.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
                    + "LEFT JOIN users u ON a.marked_by = u.id "
                    + "ORDER BY a.attendance_date DESC, a.marked_at DESC LIMIT ?";
         List<Attendance> list = new ArrayList<>();
@@ -147,7 +150,7 @@ public class AttendanceDAO {
         a.setSubjectCode   (rs.getString   ("subject_code"));
         a.setAttendanceDate(rs.getDate     ("attendance_date"));
         a.setStatus        (Status.valueOf (rs.getString("status")));
-        a.setMarkedBy       (rs.getInt     ("marked_by"));
+        a.setMarkedBy      (rs.getInt      ("marked_by"));
         a.setMarkedByName  (rs.getString   ("marked_by_name"));
         a.setMarkedAt      (rs.getTimestamp("marked_at"));
         return a;

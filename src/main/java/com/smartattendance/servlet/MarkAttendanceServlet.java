@@ -37,7 +37,7 @@ public class MarkAttendanceServlet extends HttpServlet {
                 return;
             }
 
-            List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getSubjectId());
+            List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
             List<Student> students = new ArrayList<>();
             for (int sid : enrolledIds) {
                 Student s = studentDAO.getStudentById(sid);
@@ -84,7 +84,7 @@ public class MarkAttendanceServlet extends HttpServlet {
                 return;
             }
 
-            List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getSubjectId());
+           List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
             Date today = Date.valueOf(LocalDate.now());
 
             for (int studentId : enrolledIds) {

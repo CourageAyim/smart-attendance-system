@@ -2,6 +2,7 @@ package com.smartattendance.servlet;
 
 import com.smartattendance.dao.*;
 import com.smartattendance.model.*;
+import com.smartattendance.model.SubjectOffering;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -51,16 +52,39 @@ public class AdminSubjectServlet extends HttpServlet {
         if (admin == null) return;
 
         try {
-            String name      = req.getParameter("name");
-            String code      = req.getParameter("code");
-            String classIdStr= req.getParameter("classId");
-            int teacherId    = Integer.parseInt(req.getParameter("teacherId"));
+            String name        = req.getParameter("name");
+            String code        = req.getParameter("code");
+            String classIdStr  = req.getParameter("classId");
+            String teacherIdStr= req.getParameter("teacherId");
 
-            Integer classId = (classIdStr != null && !classIdStr.isBlank())
-                    ? Integer.parseInt(classIdStr) : null;
+            if (code == null || code.isBlank()) {
+                req.getSession().setAttribute("flashMessage", "Subject code is required.");
+                resp.sendRedirect(req.getContextPath() + "/admin/subjects");
+                return;
+            }
+            if (subjectDAO.codeExists(code.trim())) {
+                req.getSession().setAttribute("flashMessage",
+                    "A subject with code \"" + code + "\" already exists. Codes must be unique.");
+                resp.sendRedirect(req.getContextPath() + "/admin/subjects");
+                return;
+            }
 
-            Subject subject = new Subject(name, code, classId, teacherId);
+            Subject subject = new Subject(name.trim(), code.trim());
             subjectDAO.addSubject(subject);
+
+            if (teacherIdStr != null && !teacherIdStr.isBlank()) {
+                Subject created = subjectDAO.getSubjectByCode(code.trim());
+                if (created != null) {
+                    Integer classId = (classIdStr != null && !classIdStr.isBlank())
+                            ? Integer.parseInt(classIdStr) : null;
+                    int teacherId = Integer.parseInt(teacherIdStr);
+                    SubjectOffering offering = new SubjectOffering();
+                    offering.setSubjectId(created.getId());
+                    offering.setClassId(classId);
+                    offering.setTeacherId(teacherId);
+                    new com.smartattendance.dao.SubjectOfferingDAO().addOffering(offering);
+                }
+            }
 
             req.getSession().setAttribute("flashMessage", "Subject \"" + name + "\" created.");
             resp.sendRedirect(req.getContextPath() + "/admin/subjects");
