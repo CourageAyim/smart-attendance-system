@@ -16,6 +16,7 @@
                 <p>Welcome, ${adminName}</p>
             </div>
            <div style="display:flex; gap:10px;">
+                <a href="${pageContext.request.contextPath}/admin/students" class="btn btn-secondary">Manage Students</a>
                 <a href="${pageContext.request.contextPath}/admin/subjects" class="btn btn-secondary">Manage Subjects</a>
                 <a href="${pageContext.request.contextPath}/logout" class="btn btn-secondary">Logout</a>
              </div>

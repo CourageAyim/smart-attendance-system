@@ -2,7 +2,6 @@ package com.smartattendance.servlet;
 
 import com.smartattendance.dao.*;
 import com.smartattendance.model.*;
-import com.smartattendance.model.SubjectOffering;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -15,9 +14,10 @@ import java.util.Map;
 @WebServlet("/admin/subjects")
 public class AdminSubjectServlet extends HttpServlet {
 
-    private final SubjectDAO subjectDAO = new SubjectDAO();
-    private final ClassDAO   classDAO   = new ClassDAO();
-    private final UserDAO    userDAO    = new UserDAO();
+    private final SubjectDAO         subjectDAO  = new SubjectDAO();
+    private final SubjectOfferingDAO offeringDAO = new SubjectOfferingDAO();
+    private final ClassDAO           classDAO    = new ClassDAO();
+    private final UserDAO            userDAO     = new UserDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -27,13 +27,16 @@ public class AdminSubjectServlet extends HttpServlet {
         if (admin == null) return;
 
         try {
-            List<Subject> subjects     = subjectDAO.getAllSubjects();
-            Map<Integer, String> classes = classDAO.getAllClasses();
-            List<User> teachers        = userDAO.getAllTeachers();
+            // Show offerings (subject + class + teacher) not raw subjects
+            List<SubjectOffering>  offerings = offeringDAO.getAllOfferings();
+            List<Subject>          subjects  = subjectDAO.getAllSubjects();
+            Map<Integer, String>   classes   = classDAO.getAllClasses();
+            List<User>             teachers  = userDAO.getAllTeachers();
 
-            req.setAttribute("subjects", subjects);
-            req.setAttribute("classes",  classes);
-            req.setAttribute("teachers", teachers);
+            req.setAttribute("offerings", offerings);
+            req.setAttribute("subjects",  subjects);
+            req.setAttribute("classes",   classes);
+            req.setAttribute("teachers",  teachers);
 
             req.getRequestDispatcher("/admin-subjects.jsp").forward(req, resp);
 
@@ -52,49 +55,75 @@ public class AdminSubjectServlet extends HttpServlet {
         if (admin == null) return;
 
         try {
-            String name        = req.getParameter("name");
-            String code        = req.getParameter("code");
-            String classIdStr  = req.getParameter("classId");
-            String teacherIdStr= req.getParameter("teacherId");
+            String action = req.getParameter("action");
 
-            if (code == null || code.isBlank()) {
-                req.getSession().setAttribute("flashMessage", "Subject code is required.");
-                resp.sendRedirect(req.getContextPath() + "/admin/subjects");
-                return;
-            }
-            if (subjectDAO.codeExists(code.trim())) {
-                req.getSession().setAttribute("flashMessage",
-                    "A subject with code \"" + code + "\" already exists. Codes must be unique.");
-                resp.sendRedirect(req.getContextPath() + "/admin/subjects");
-                return;
-            }
+            if ("addOffering".equals(action)) {
+                // Step A: resolve or create the abstract subject
+                String subjectIdStr = req.getParameter("subjectId");
+                String newName      = req.getParameter("newSubjectName");
+                String newCode      = req.getParameter("newSubjectCode");
+                String classIdStr   = req.getParameter("classId");
+                int    teacherId    = Integer.parseInt(req.getParameter("teacherId"));
+                Integer classId     = (classIdStr != null && !classIdStr.isBlank())
+                                      ? Integer.parseInt(classIdStr) : null;
 
-            Subject subject = new Subject(name.trim(), code.trim());
-            subjectDAO.addSubject(subject);
+                int subjectId;
 
-            if (teacherIdStr != null && !teacherIdStr.isBlank()) {
-                Subject created = subjectDAO.getSubjectByCode(code.trim());
-                if (created != null) {
-                    Integer classId = (classIdStr != null && !classIdStr.isBlank())
-                            ? Integer.parseInt(classIdStr) : null;
-                    int teacherId = Integer.parseInt(teacherIdStr);
-                    SubjectOffering offering = new SubjectOffering();
-                    offering.setSubjectId(created.getId());
-                    offering.setClassId(classId);
-                    offering.setTeacherId(teacherId);
-                    new com.smartattendance.dao.SubjectOfferingDAO().addOffering(offering);
+                if (subjectIdStr != null && !subjectIdStr.isBlank()) {
+                    // Use existing subject
+                    subjectId = Integer.parseInt(subjectIdStr);
+                } else {
+                    // Create new abstract subject first
+                    if (newCode == null || newCode.isBlank()) {
+                        req.getSession().setAttribute("flashMessage",
+                            "Subject code is required when creating a new subject.");
+                        resp.sendRedirect(req.getContextPath() + "/admin/subjects");
+                        return;
+                    }
+                    if (subjectDAO.codeExists(newCode.trim())) {
+                        req.getSession().setAttribute("flashMessage",
+                            "Subject code \"" + newCode + "\" already exists. "
+                          + "Select it from the dropdown instead.");
+                        resp.sendRedirect(req.getContextPath() + "/admin/subjects");
+                        return;
+                    }
+                    Subject newSubject = new Subject(newName.trim(), newCode.trim());
+                    subjectDAO.addSubject(newSubject);
+                    subjectId = subjectDAO.getSubjectByCode(newCode.trim()).getId();
                 }
+
+                // Step B: create the offering (subject + class + teacher)
+                if (offeringDAO.offeringExists(subjectId, classId, teacherId)) {
+                    req.getSession().setAttribute("flashMessage",
+                        "This subject is already assigned to that class and teacher.");
+                    resp.sendRedirect(req.getContextPath() + "/admin/subjects");
+                    return;
+                }
+
+                SubjectOffering offering = new SubjectOffering();
+                offering.setSubjectId(subjectId);
+                offering.setClassId(classId);
+                offering.setTeacherId(teacherId);
+                offeringDAO.addOffering(offering);
+
+                req.getSession().setAttribute("flashMessage", "Subject offering created successfully.");
+
+            } else if ("deleteOffering".equals(action)) {
+                // For now: just remove the offering (not the abstract subject,
+                // since it may be used by other offerings)
+                int offeringId = Integer.parseInt(req.getParameter("offeringId"));
+                offeringDAO.deleteOffering(offeringId);
+                req.getSession().setAttribute("flashMessage", "Offering removed.");
             }
 
-            req.getSession().setAttribute("flashMessage", "Subject \"" + name + "\" created.");
             resp.sendRedirect(req.getContextPath() + "/admin/subjects");
 
         } catch (NumberFormatException e) {
-            req.getSession().setAttribute("flashMessage", "Invalid input — please select a teacher.");
+            req.getSession().setAttribute("flashMessage", "Invalid input — please check all fields.");
             resp.sendRedirect(req.getContextPath() + "/admin/subjects");
         } catch (SQLException e) {
             e.printStackTrace();
-            req.getSession().setAttribute("flashMessage", "Could not create subject — check inputs.");
+            req.getSession().setAttribute("flashMessage", "Database error: " + e.getMessage());
             resp.sendRedirect(req.getContextPath() + "/admin/subjects");
         }
     }

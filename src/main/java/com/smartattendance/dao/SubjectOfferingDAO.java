@@ -88,6 +88,15 @@ public class SubjectOfferingDAO {
         }
     }
 
+    public boolean deleteOffering(int id) throws SQLException {
+        String sql = "DELETE FROM subject_offerings WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     public int countOfferings() throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM subject_offerings");
