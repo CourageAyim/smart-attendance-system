@@ -3,6 +3,7 @@ package com.smartattendance.servlet;
 import com.smartattendance.dao.UserDAO;
 import com.smartattendance.model.User;
 import com.smartattendance.util.PasswordUtil;
+import com.smartattendance.service.ConfigService;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -18,7 +19,6 @@ public class LoginServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        // If already logged in, skip straight to the right dashboard
         HttpSession session = req.getSession(false);
         if (session != null && session.getAttribute("user") != null) {
             redirectToDashboard((User) session.getAttribute("user"), resp, req);
@@ -54,11 +54,24 @@ public class LoginServlet extends HttpServlet {
         }
     }
 
-    private void redirectToDashboard(User user, HttpServletResponse resp, HttpServletRequest req)
+   private void redirectToDashboard(User user, HttpServletResponse resp, HttpServletRequest req)
             throws IOException {
-        String target = user.isAdmin()
-                ? req.getContextPath() + "/admin/dashboard"
-                : req.getContextPath() + "/teacher/dashboard";
-        resp.sendRedirect(target);
+        if (!ConfigService.isConfigured() && user.isAdmin()) {
+            resp.sendRedirect(req.getContextPath() + "/setup");
+            return;
+        }
+        switch (user.getRole()) {
+            case ADMIN:
+                resp.sendRedirect(req.getContextPath() + "/admin/dashboard");
+                break;
+            case TEACHER:
+                resp.sendRedirect(req.getContextPath() + "/teacher/dashboard");
+                break;
+            case STUDENT:
+                resp.sendRedirect(req.getContextPath() + "/student/dashboard");
+                break;
+            default:
+                resp.sendRedirect(req.getContextPath() + "/login");
+        }
     }
 }

@@ -4,8 +4,7 @@ import java.sql.Timestamp;
 
 public class User {
 
-    public enum Role { ADMIN, TEACHER }
-
+    public enum Role { ADMIN, TEACHER, STUDENT }
     private int       id;
     private String    username;
     private String    password;      
@@ -39,4 +38,5 @@ public class User {
 
     public boolean isAdmin()   { return Role.ADMIN.equals(role); }
     public boolean isTeacher() { return Role.TEACHER.equals(role); }
+    public boolean isStudent() { return Role.STUDENT.equals(role); }
 }
