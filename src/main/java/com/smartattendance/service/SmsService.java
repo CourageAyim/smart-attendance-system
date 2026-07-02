@@ -10,7 +10,6 @@ import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.type.PhoneNumber;
 
 import java.sql.*;
-import java.sql.Date;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -88,21 +87,43 @@ public class SmsService {
         return sent;
     }
 
-    private String buildDigestMessage(String studentName, LocalDate date,
+   private String buildDigestMessage(String studentName, LocalDate date,
                                       List<String> absent, List<String> late) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("SCHOOL ALERT: Attendance summary for ")
-          .append(studentName).append(", ")
-          .append(date.format(DATE_FMT)).append(" — ");
+        String schoolType = com.smartattendance.service.ConfigService.getSchoolType();
+        String dateStr    = date.format(DATE_FMT);
 
-        if (!absent.isEmpty()) {
-            sb.append("Absent: ").append(String.join(", ", absent)).append(". ");
+        if ("PRIMARY".equals(schoolType)) {
+            return String.format(
+                "SCHOOL ALERT: %s was absent from school today, %s. "
+              + "Reply via USSD *123# to acknowledge or explain.",
+                studentName, dateStr);
+
+        } else if ("UNIVERSITY".equals(schoolType)) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("UNIVERSITY ALERT: ").append(studentName)
+              .append(" — ").append(dateStr).append(". ");
+            if (!absent.isEmpty()) {
+                sb.append("Missed session(s): ").append(String.join(", ", absent)).append(". ");
+            }
+            if (!late.isEmpty()) {
+                sb.append("Late to: ").append(String.join(", ", late)).append(". ");
+            }
+            sb.append("Contact the faculty office for more information.");
+            return sb.toString();
+
+        } else {
+            StringBuilder sb = new StringBuilder();
+            sb.append("SCHOOL ALERT: Attendance summary for ")
+              .append(studentName).append(", ").append(dateStr).append(" — ");
+            if (!absent.isEmpty()) {
+                sb.append("Absent: ").append(String.join(", ", absent)).append(". ");
+            }
+            if (!late.isEmpty()) {
+                sb.append("Late: ").append(String.join(", ", late)).append(". ");
+            }
+            sb.append("Reply via USSD *123# to acknowledge or explain.");
+            return sb.toString();
         }
-        if (!late.isEmpty()) {
-            sb.append("Late: ").append(String.join(", ", late)).append(". ");
-        }
-        sb.append("Reply via USSD *123# to acknowledge or explain.");
-        return sb.toString();
     }
 
     private boolean alreadySentToday(int studentId, Date date) throws SQLException {

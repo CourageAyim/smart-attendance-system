@@ -37,11 +37,25 @@ public class MarkAttendanceServlet extends HttpServlet {
                 return;
             }
 
-            List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
-            List<Student> students = new ArrayList<>();
-            for (int sid : enrolledIds) {
-                Student s = studentDAO.getStudentById(sid);
-                if (s != null) students.add(s);
+           List<Student> students;
+            if (com.smartattendance.service.ConfigService.isPrimary()) {
+                com.smartattendance.dao.SubjectOfferingDAO offeringDAO =
+                    new com.smartattendance.dao.SubjectOfferingDAO();
+                com.smartattendance.model.SubjectOffering offering =
+                    offeringDAO.getOfferingById(session.getOfferingId());
+                if (offering != null && offering.getClassId() != null) {
+                    students = studentDAO.getStudentsByClass(offering.getClassId());
+                } else {
+                    students = new java.util.ArrayList<>();
+                }
+            } else {
+                List<Integer> enrolledIds =
+                    enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
+                students = new java.util.ArrayList<>();
+                for (int sid : enrolledIds) {
+                    Student s = studentDAO.getStudentById(sid);
+                    if (s != null) students.add(s);
+                }
             }
             students.sort(Comparator.comparing(Student::getFullName));
 
@@ -84,10 +98,30 @@ public class MarkAttendanceServlet extends HttpServlet {
                 return;
             }
 
-           List<Integer> enrolledIds = enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
+           List<Student> students;
+            if (com.smartattendance.service.ConfigService.isPrimary()) {
+                com.smartattendance.dao.SubjectOfferingDAO offeringDAO =
+                    new com.smartattendance.dao.SubjectOfferingDAO();
+                com.smartattendance.model.SubjectOffering offering =
+                    offeringDAO.getOfferingById(session.getOfferingId());
+                if (offering != null && offering.getClassId() != null) {
+                    students = studentDAO.getStudentsByClass(offering.getClassId());
+                } else {
+                    students = new java.util.ArrayList<>();
+                }
+            } else {
+                List<Integer> enrolledIds =
+                    enrollmentDAO.getEnrolledStudentIds(session.getOfferingId());
+                students = new java.util.ArrayList<>();
+                for (int sid : enrolledIds) {
+                    Student s = studentDAO.getStudentById(sid);
+                    if (s != null) students.add(s);
+                }
+            }
             Date today = Date.valueOf(LocalDate.now());
 
-            for (int studentId : enrolledIds) {
+            for (Student studentObj : students) {
+                int studentId = studentObj.getId();
                 String statusParam = req.getParameter("status_" + studentId);
                 if (statusParam == null) continue; 
 
