@@ -122,6 +122,150 @@
                 </c:otherwise>
             </c:choose>
         </div>
+
+        <!-- ── ML Intelligence Panel ──────────────────────── -->
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+                <div>
+                    <h2>Intelligence Panel</h2>
+                    <p style="color:#6B6670; font-size:13px; margin-top:2px;">
+                        Powered by ML absenteeism prediction &middot;
+                        <c:choose>
+                            <c:when test="${not empty lastMLRun}">
+                                Last run: ${lastMLRun}
+                            </c:when>
+                            <c:otherwise>No analysis run yet</c:otherwise>
+                        </c:choose>
+                    </p>
+                </div>
+                <form method="post" action="${pageContext.request.contextPath}/admin/ml">
+                    <input type="hidden" name="action" value="runML">
+                    <button type="submit" class="btn btn-secondary">
+                        Run ML Analysis Now
+                    </button>
+                </form>
+            </div>
+
+            <!-- At-risk students -->
+            <h3 style="font-size:15px; margin-bottom:10px;">
+                At-Risk Students
+                <c:if test="${atRiskCount > 0}">
+                    <span class="badge badge-absent" style="margin-left:8px;">${atRiskCount}</span>
+                </c:if>
+            </h3>
+            <c:choose>
+                <c:when test="${empty atRiskStudents}">
+                    <p style="color:#6B6670; font-size:14px; margin-bottom:16px;">
+                        No high-risk students detected. Run ML analysis to update.
+                    </p>
+                </c:when>
+                <c:otherwise>
+                    <table style="margin-bottom:20px;">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Subject</th>
+                                <th>Risk</th>
+                                <th>Absence Rate</th>
+                                <th>Streak</th>
+                                <th>SMS Tone</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <c:forEach var="r" items="${atRiskStudents}">
+                                <tr>
+                                    <td style="font-weight:600;">${r.studentName}</td>
+                                    <td style="color:#6B6670;">${r.subjectName}</td>
+                                    <td>
+                                        <span class="badge ${r.riskBadge}">${r.riskLevel}</span>
+                                    </td>
+                                    <td style="font-family:'IBM Plex Mono',monospace; font-size:13px;">
+                                        ${r.absencePct}
+                                    </td>
+                                    <td style="font-family:'IBM Plex Mono',monospace; font-size:13px;">
+                                        ${r.consecutiveAbsences} session(s)
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            ${r.smsTone == 'CRITICAL' ? 'badge-absent' :
+                                              r.smsTone == 'URGENT'   ? 'badge-absent' :
+                                              r.smsTone == 'CONCERNED'? 'badge-late'   :
+                                              'badge-present'}">
+                                            ${r.smsTone}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                        </tbody>
+                    </table>
+                </c:otherwise>
+            </c:choose>
+
+            <!-- Anomaly flags -->
+            <h3 style="font-size:15px; margin-bottom:10px;">
+                Anomaly Flags — Pending Review
+                <c:if test="${anomalyCount > 0}">
+                    <span class="badge badge-late" style="margin-left:8px;">${anomalyCount}</span>
+                </c:if>
+            </h3>
+            <c:choose>
+                <c:when test="${empty pendingAnomalies}">
+                    <p style="color:#6B6670; font-size:14px;">
+                        No anomalies pending review.
+                    </p>
+                </c:when>
+                <c:otherwise>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Date</th>
+                                <th>Absence Rate</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <c:forEach var="f" items="${pendingAnomalies}">
+                                <tr>
+                                    <td style="font-weight:600;">${f.subjectName}</td>
+                                    <td style="font-family:'IBM Plex Mono',monospace; font-size:13px;">
+                                        ${f.flagDate}
+                                    </td>
+                                    <td style="font-family:'IBM Plex Mono',monospace; font-size:13px;">
+                                        ${f.absencePct}
+                                    </td>
+                                    <td>
+                                        <div style="display:flex; gap:6px;">
+                                            <form method="post"
+                                                  action="${pageContext.request.contextPath}/admin/ml"
+                                                  style="display:inline;">
+                                                <input type="hidden" name="action" value="approve">
+                                                <input type="hidden" name="flagId" value="${f.id}">
+                                                <button type="submit" class="btn"
+                                                        style="padding:6px 12px; font-size:13px;">
+                                                    Approve SMS
+                                                </button>
+                                            </form>
+                                            <form method="post"
+                                                  action="${pageContext.request.contextPath}/admin/ml"
+                                                  style="display:inline;">
+                                                <input type="hidden" name="action" value="suppress">
+                                                <input type="hidden" name="flagId" value="${f.id}">
+                                                <button type="submit" class="btn btn-danger"
+                                                        style="padding:6px 12px; font-size:13px;"
+                                                        onclick="return confirm('Suppress SMS for this session? Parents will not be notified.')">
+                                                    Suppress SMS
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                        </tbody>
+                    </table>
+                </c:otherwise>
+            </c:choose>
+        </div>
     </div>
 </body>
 </html>

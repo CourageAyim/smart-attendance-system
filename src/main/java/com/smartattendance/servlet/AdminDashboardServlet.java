@@ -4,12 +4,18 @@ import com.smartattendance.dao.*;
 import com.smartattendance.model.*;
 import com.smartattendance.model.Attendance.Status;
 import com.smartattendance.service.SmsService;
+import com.smartattendance.dao.RiskPredictionDAO.RiskPrediction;
+import com.smartattendance.dao.AnomalyDAO.AnomalyFlag;
+
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
 import java.io.IOException;
 import java.sql.SQLException;
+
+
+
 
 @WebServlet("/admin/dashboard")
 public class AdminDashboardServlet extends HttpServlet {
@@ -28,7 +34,7 @@ public class AdminDashboardServlet extends HttpServlet {
         if (admin == null) return;
 
         try {
-            req.setAttribute("adminName",      admin.getFullName());
+           req.setAttribute("adminName",      admin.getFullName());
             req.setAttribute("studentCount",   studentDAO.countStudents());
             req.setAttribute("classCount",     classDAO.countClasses());
             req.setAttribute("subjectCount",   subjectDAO.countSubjects());
@@ -37,6 +43,13 @@ public class AdminDashboardServlet extends HttpServlet {
             req.setAttribute("lateToday",      attendanceDAO.countTodayByStatus(Status.LATE));
             req.setAttribute("smsSentToday",   smsService.countSmsSentToday());
             req.setAttribute("recentLogs",     smsService.getRecentLogs(10));
+
+            // ML intelligence panel
+            req.setAttribute("atRiskStudents",   riskDAO.getAtRiskPredictions());
+            req.setAttribute("atRiskCount",      riskDAO.countAtRisk());
+            req.setAttribute("pendingAnomalies", anomalyDAO.getPendingFlags());
+            req.setAttribute("anomalyCount",     anomalyDAO.countPendingFlags());
+            req.setAttribute("lastMLRun",        riskDAO.getLastPredictionTime());
 
             req.getRequestDispatcher("/admin-dashboard.jsp").forward(req, resp);
 
@@ -85,4 +98,7 @@ public class AdminDashboardServlet extends HttpServlet {
         }
         return user;
     }
+
+    private final RiskPredictionDAO riskDAO   = new RiskPredictionDAO();
+    private final AnomalyDAO        anomalyDAO = new AnomalyDAO();
 }
