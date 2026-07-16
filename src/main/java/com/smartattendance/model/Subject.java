@@ -5,6 +5,7 @@ public class Subject {
     private int    id;
     private String name;
     private String code;
+    private int    institutionId;
 
     public Subject() {}
 
@@ -21,4 +22,7 @@ public class Subject {
 
     public String getCode()         { return code; }
     public void   setCode(String v) { this.code = v; }
+
+    public int    getInstitutionId()    { return institutionId; }
+    public void   setInstitutionId(int v){ this.institutionId = v; }
 }

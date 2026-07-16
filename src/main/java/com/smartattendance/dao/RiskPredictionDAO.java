@@ -124,6 +124,40 @@ public class RiskPredictionDAO {
         }
     }
 
+    public List<RiskPrediction> getAtRiskPredictionsByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT rp.*, s.full_name AS student_name, sub.name AS subject_name "
+                   + "FROM risk_predictions rp "
+                   + "JOIN subject_offerings o ON rp.offering_id = o.id "
+                   + "JOIN students s ON rp.student_id = s.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
+                   + "WHERE o.institution_id = ? "
+                   + "AND rp.risk_level IN ('HIGH','CRITICAL') "
+                   + "ORDER BY FIELD(rp.risk_level,'CRITICAL','HIGH'), s.full_name";
+        List<RiskPrediction> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(map(rs));
+            }
+        }
+        return list;
+    }
+
+    public int countAtRiskByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(DISTINCT rp.student_id) FROM risk_predictions rp "
+                   + "JOIN subject_offerings o ON rp.offering_id = o.id "
+                   + "WHERE o.institution_id = ? "
+                   + "AND rp.risk_level IN ('HIGH','CRITICAL')";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     private RiskPrediction map(ResultSet rs) throws SQLException {
         RiskPrediction r = new RiskPrediction();
         r.setStudentId          (rs.getInt      ("student_id"));

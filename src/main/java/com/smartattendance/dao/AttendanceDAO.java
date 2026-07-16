@@ -118,6 +118,52 @@ public class AttendanceDAO {
         }
     }
 
+    public int countTodayByStatusAndInstitution(Status status, int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM attendance a "
+                   + "JOIN timetable_sessions ts ON a.session_id = ts.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "WHERE a.attendance_date=CURDATE() AND a.status = ? AND o.institution_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, status.name());
+            ps.setInt(2, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public int countTodayTotalByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM attendance a "
+                   + "JOIN timetable_sessions ts ON a.session_id = ts.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "WHERE a.attendance_date=CURDATE() AND o.institution_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public List<Integer> getStudentIdsWithIssuesTodayByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT DISTINCT a.student_id FROM attendance a "
+                   + "JOIN timetable_sessions ts ON a.session_id = ts.id "
+                   + "JOIN subject_offerings o ON ts.offering_id = o.id "
+                   + "WHERE a.attendance_date=CURDATE() AND a.status IN ('ABSENT','LATE') "
+                   + "AND o.institution_id = ?";
+        List<Integer> ids = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) ids.add(rs.getInt("student_id"));
+            }
+        }
+        return ids;
+    }
+
     public List<Attendance> getRecentAttendance(int limit) throws SQLException {
         String sql = "SELECT a.*, s.full_name AS student_name, "
                    + "sub.name AS subject_name, sub.code AS subject_code, "

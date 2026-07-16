@@ -34,10 +34,10 @@ public class LoginServlet extends HttpServlet {
         String password = req.getParameter("password");
 
         try {
-            User user = userDAO.findByUsername(username);
+            User user = userDAO.findByLogin(username);
 
             if (user == null || !PasswordUtil.verify(password, user.getPassword())) {
-                req.setAttribute("error", "Invalid username or password.");
+                req.setAttribute("error", "Invalid login credentials.");
                 req.getRequestDispatcher("/login.jsp").forward(req, resp);
                 return;
             }

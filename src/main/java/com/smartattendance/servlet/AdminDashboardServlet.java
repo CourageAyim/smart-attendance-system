@@ -4,8 +4,6 @@ import com.smartattendance.dao.*;
 import com.smartattendance.model.*;
 import com.smartattendance.model.Attendance.Status;
 import com.smartattendance.service.SmsService;
-import com.smartattendance.dao.RiskPredictionDAO.RiskPrediction;
-import com.smartattendance.dao.AnomalyDAO.AnomalyFlag;
 
 
 import javax.servlet.ServletException;
@@ -20,11 +18,13 @@ import java.sql.SQLException;
 @WebServlet("/admin/dashboard")
 public class AdminDashboardServlet extends HttpServlet {
 
-    private final StudentDAO    studentDAO    = new StudentDAO();
-    private final ClassDAO      classDAO      = new ClassDAO();
-    private final SubjectDAO    subjectDAO    = new SubjectDAO();
-    private final AttendanceDAO attendanceDAO = new AttendanceDAO();
-    private final SmsService    smsService    = new SmsService();
+    private final StudentDAO           studentDAO    = new StudentDAO();
+    private final ClassDAO             classDAO      = new ClassDAO();
+    private final SubjectDAO           subjectDAO    = new SubjectDAO();
+    private final AttendanceDAO        attendanceDAO = new AttendanceDAO();
+    private final SmsService           smsService    = new SmsService();
+    private final RiskPredictionDAO    riskDAO       = new RiskPredictionDAO();
+    private final AnomalyDAO           anomalyDAO    = new AnomalyDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -34,21 +34,45 @@ public class AdminDashboardServlet extends HttpServlet {
         if (admin == null) return;
 
         try {
-           req.setAttribute("adminName",      admin.getFullName());
-            req.setAttribute("studentCount",   studentDAO.countStudents());
-            req.setAttribute("classCount",     classDAO.countClasses());
-            req.setAttribute("subjectCount",   subjectDAO.countSubjects());
-            req.setAttribute("presentToday",   attendanceDAO.countTodayByStatus(Status.PRESENT));
-            req.setAttribute("absentToday",    attendanceDAO.countTodayByStatus(Status.ABSENT));
-            req.setAttribute("lateToday",      attendanceDAO.countTodayByStatus(Status.LATE));
-            req.setAttribute("smsSentToday",   smsService.countSmsSentToday());
-            req.setAttribute("recentLogs",     smsService.getRecentLogs(10));
+            Institution institution = new InstitutionDAO().getById(admin.getInstitutionId());
+            Institution.Category category = institution != null ? institution.getCategory() : Institution.Category.PRIMARY;
+            int institutionId = admin.getInstitutionId();
+
+            int classCount   = classDAO.countClassesByInstitution(institutionId);
+            int studentCount = studentDAO.countStudentsByInstitution(institutionId);
+            int teacherCount = new UserDAO().countTeachersByInstitution(institutionId);
+            int subjectCount = subjectDAO.countSubjectsByInstitution(institutionId);
+            int presentCount = attendanceDAO.countTodayByStatusAndInstitution(Status.PRESENT, institutionId);
+            int totalAttendance = attendanceDAO.countTodayTotalByInstitution(institutionId);
+            String attendanceRate = totalAttendance > 0
+                    ? Math.round(presentCount * 100.0f / totalAttendance) + "%"
+                    : "N/A";
+
+            RegistrationPeriodDAO.RegistrationPeriod currentPeriod = new RegistrationPeriodDAO().getCurrentOpenPeriod();
+            String registrationStatus = currentPeriod != null ? currentPeriod.getStatusLabel() : "CLOSED";
+            String registrationLabel = currentPeriod != null ? currentPeriod.getLabel() : "No active registration period";
+
+            req.setAttribute("institutionName",  institution != null ? institution.getName() : "Institution");
+            req.setAttribute("dashboardCategory", category.name());
+            req.setAttribute("adminName",         admin.getFullName());
+            req.setAttribute("studentCount",      studentCount);
+            req.setAttribute("classCount",        classCount);
+            req.setAttribute("teacherCount",      teacherCount);
+            req.setAttribute("subjectCount",      subjectCount);
+            req.setAttribute("presentToday",      presentCount);
+            req.setAttribute("absentToday",       attendanceDAO.countTodayByStatusAndInstitution(Status.ABSENT, institutionId));
+            req.setAttribute("lateToday",         attendanceDAO.countTodayByStatusAndInstitution(Status.LATE, institutionId));
+            req.setAttribute("attendanceRate",    attendanceRate);
+            req.setAttribute("smsSentToday",      smsService.countSmsSentTodayByInstitution(institutionId));
+            req.setAttribute("recentLogs",        smsService.getRecentLogsByInstitution(institutionId, 10));
+            req.setAttribute("registrationStatus", registrationStatus);
+            req.setAttribute("registrationLabel",  registrationLabel);
 
             // ML intelligence panel
-            req.setAttribute("atRiskStudents",   riskDAO.getAtRiskPredictions());
-            req.setAttribute("atRiskCount",      riskDAO.countAtRisk());
-            req.setAttribute("pendingAnomalies", anomalyDAO.getPendingFlags());
-            req.setAttribute("anomalyCount",     anomalyDAO.countPendingFlags());
+            req.setAttribute("atRiskStudents",   riskDAO.getAtRiskPredictionsByInstitution(institutionId));
+            req.setAttribute("atRiskCount",      riskDAO.countAtRiskByInstitution(institutionId));
+            req.setAttribute("pendingAnomalies", anomalyDAO.getPendingFlagsByInstitution(institutionId));
+            req.setAttribute("anomalyCount",     anomalyDAO.countPendingFlagsByInstitution(institutionId));
             req.setAttribute("lastMLRun",        riskDAO.getLastPredictionTime());
 
             req.getRequestDispatcher("/admin-dashboard.jsp").forward(req, resp);
@@ -71,7 +95,7 @@ public class AdminDashboardServlet extends HttpServlet {
 
         if ("sendDigest".equals(action)) {
             try {
-                int sentCount = smsService.sendTodaysDigests();
+                int sentCount = smsService.sendTodaysDigestsForInstitution(admin.getInstitutionId());
                 req.getSession().setAttribute("flashMessage",
                         sentCount == 0
                             ? "Digest run complete — no students had absences/lates today, so no SMS was needed."
@@ -98,7 +122,4 @@ public class AdminDashboardServlet extends HttpServlet {
         }
         return user;
     }
-
-    private final RiskPredictionDAO riskDAO   = new RiskPredictionDAO();
-    private final AnomalyDAO        anomalyDAO = new AnomalyDAO();
 }

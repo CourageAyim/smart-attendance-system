@@ -12,8 +12,8 @@
     <div class="container">
         <div class="header-bar">
             <div>
-                <h1>Admin Dashboard</h1>
-                <p>Welcome, ${adminName}</p>
+                <h1>${institutionName} Admin Dashboard</h1>
+                <p>${dashboardCategory} • Welcome, ${adminName}</p>
             </div>
            <div style="display:flex; gap:10px;">
                 <a href="${pageContext.request.contextPath}/admin/users" class="btn btn-secondary">Manage Users</a>
@@ -22,6 +22,22 @@
                 <a href="${pageContext.request.contextPath}/admin/subjects" class="btn btn-secondary">Manage Subjects</a>
                 <a href="${pageContext.request.contextPath}/logout" class="btn btn-secondary">Logout</a>
              </div>
+        </div>
+
+        <div class="card" style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:16px; margin-bottom:20px;">
+            <div style="text-align:center; padding:18px;">
+                <div style="font-size:12px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">Institution Type</div>
+                <div style="font-size:24px; font-weight:700; margin-top:8px;">${dashboardCategory}</div>
+            </div>
+            <div style="text-align:center; padding:18px;">
+                <div style="font-size:12px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">Registration</div>
+                <div style="font-size:24px; font-weight:700; margin-top:8px;">${registrationStatus}</div>
+                <div style="color:#6B6670; margin-top:4px;">${registrationLabel}</div>
+            </div>
+            <div style="text-align:center; padding:18px;">
+                <div style="font-size:12px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">SMS Delivered Today</div>
+                <div style="font-size:24px; font-weight:700; margin-top:8px;">${smsSentToday}</div>
+            </div>
         </div>
 
         <c:if test="${not empty sessionScope.flashMessage}">
@@ -35,35 +51,87 @@
             <div class="error-msg">${error}</div>
         </c:if>
 
-        <!-- Stats grid -->
-        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:20px;">
-            <div class="card" style="margin-bottom:0; text-align:center;">
-                <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${studentCount}</div>
-                <div style="color:#6B6670; font-size:13px; margin-top:4px;">Students</div>
-            </div>
-            <div class="card" style="margin-bottom:0; text-align:center;">
-                <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${classCount}</div>
-                <div style="color:#6B6670; font-size:13px; margin-top:4px;">Classes</div>
-            </div>
-            <div class="card" style="margin-bottom:0; text-align:center;">
-                <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${subjectCount}</div>
-                <div style="color:#6B6670; font-size:13px; margin-top:4px;">Subjects</div>
-            </div>
-            <div class="card" style="margin-bottom:0; text-align:center;">
-                <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${smsSentToday}</div>
-                <div style="color:#6B6670; font-size:13px; margin-top:4px;">SMS Sent Today</div>
-            </div>
-        </div>
+        <c:choose>
+            <c:when test="${dashboardCategory == 'PRIMARY'}">
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:20px;">
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${classCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Classes</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${studentCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Students</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${teacherCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Teachers</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${attendanceRate}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Attendance Rate</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Today's Attendance</h2>
+                    <div style="display:flex; gap:12px; margin-top:12px;">
+                        <span class="badge badge-present">Present: ${presentToday}</span>
+                        <span class="badge badge-late">Late: ${lateToday}</span>
+                        <span class="badge badge-absent">Absent: ${absentToday}</span>
+                    </div>
+                </div>
+            </c:when>
+            <c:when test="${dashboardCategory == 'SECONDARY'}">
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:20px;">
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${classCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Forms/Streams</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${studentCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Students</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${subjectCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Subjects</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${attendanceRate}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Attendance Rate</div>
+                    </div>
+                </div>
+            </c:when>
+            <c:otherwise>
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:20px;">
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${studentCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Students</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${subjectCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Courses</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${classCount}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Total Departments</div>
+                    </div>
+                    <div class="card" style="margin-bottom:0; text-align:center;">
+                        <div style="font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--ink);">${registrationStatus}</div>
+                        <div style="color:#6B6670; font-size:13px; margin-top:4px;">Registration Status</div>
+                    </div>
+                </div>
+            </c:otherwise>
+        </c:choose>
 
-        <!-- Today's attendance breakdown -->
-        <div class="card">
-            <h2>Today's Attendance</h2>
-            <div style="display:flex; gap:12px; margin-top:12px;">
-                <span class="badge badge-present">Present: ${presentToday}</span>
-                <span class="badge badge-late">Late: ${lateToday}</span>
-                <span class="badge badge-absent">Absent: ${absentToday}</span>
+        <c:if test="${dashboardCategory != 'UNIVERSITY'}">
+            <div class="card">
+                <h2>Today's Attendance</h2>
+                <div style="display:flex; gap:12px; margin-top:12px;">
+                    <span class="badge badge-present">Present: ${presentToday}</span>
+                    <span class="badge badge-late">Late: ${lateToday}</span>
+                    <span class="badge badge-absent">Absent: ${absentToday}</span>
+                </div>
             </div>
-        </div>
+        </c:if>
 
         <!-- Digest trigger -->
         <div class="card">

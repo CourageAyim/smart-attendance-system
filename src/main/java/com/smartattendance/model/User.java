@@ -7,10 +7,12 @@ public class User {
     public enum Role { ADMIN, TEACHER, STUDENT }
     private int       id;
     private String    username;
-    private String    password;      
+    private String    password;
     private String    fullName;
     private String    email;
+    private String    phone;
     private Role      role;
+    private int       institutionId;
     private Timestamp createdAt;
 
     public User() {}
@@ -30,8 +32,14 @@ public class User {
     public String    getEmail()            { return email; }
     public void      setEmail(String v)    { this.email = v; }
 
+    public String    getPhone()            { return phone; }
+    public void      setPhone(String v)    { this.phone = v; }
+
     public Role      getRole()             { return role; }
     public void      setRole(Role v)       { this.role = v; }
+
+    public int       getInstitutionId()    { return institutionId; }
+    public void      setInstitutionId(int v){ this.institutionId = v; }
 
     public Timestamp getCreatedAt()        { return createdAt; }
     public void      setCreatedAt(Timestamp v) { this.createdAt = v; }

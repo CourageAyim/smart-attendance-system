@@ -13,9 +13,31 @@
         <div class="header-bar">
             <div>
                 <h1>Welcome, ${teacherName}</h1>
-                <p>${todayLabel}</p>
+                <p>${todayLabel} • ${institutionName}</p>
             </div>
             <a href="${pageContext.request.contextPath}/logout" class="btn btn-secondary">Logout</a>
+        </div>
+
+        <div class="card" style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:16px; margin-bottom:20px;">
+            <div style="padding:16px; background:#F5F7F9; border-radius:12px;">
+                <div style="font-size:12px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">School</div>
+                <div style="font-size:24px; font-weight:700; margin-top:8px;">${institutionName}</div>
+            </div>
+            <div style="padding:16px; background:#F5F7F9; border-radius:12px; text-align:right;">
+                <div style="font-size:12px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">Today&apos;s Sessions</div>
+                <div style="font-size:24px; font-weight:700; margin-top:8px;">${sessionCount}</div>
+                <div style="color:#6B6670; margin-top:4px;">Scheduled for you</div>
+            </div>
+        </div>
+            <div>
+                <div style="font-size:14px; color:#6B6670; text-transform:uppercase; letter-spacing:0.08em;">Today</div>
+                <div style="font-size:32px; font-weight:700;">${sessionCount}</div>
+                <div style="color:#6B6670;">Scheduled session${sessionCount == 1 ? '' : 's'}</div>
+            </div>
+            <div style="text-align:right;">
+                <p style="margin:0 0 4px 0; color:#6B6670;">Quick actions</p>
+                <a href="${pageContext.request.contextPath}/teacher/history" class="btn btn-secondary">View History</a>
+            </div>
         </div>
 
         <c:if test="${not empty sessionScope.flashMessage}">

@@ -9,7 +9,8 @@ public class SubjectOffering {
     private Integer classId;       
     private String  className;     
     private int     teacherId;
-    private String  teacherName; 
+    private String  teacherName;
+    private int     institutionId;
 
     public SubjectOffering() {}
 
@@ -36,6 +37,9 @@ public class SubjectOffering {
 
     public String  getTeacherName()         { return teacherName; }
     public void    setTeacherName(String v) { this.teacherName = v; }
+
+    public int     getInstitutionId()       { return institutionId; }
+    public void    setInstitutionId(int v)  { this.institutionId = v; }
 
     public boolean isStandalone() {
         return classId == null;

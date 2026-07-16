@@ -1,6 +1,8 @@
 package com.smartattendance.servlet;
 
+import com.smartattendance.dao.InstitutionDAO;
 import com.smartattendance.dao.TimetableSessionDAO;
+import com.smartattendance.model.Institution;
 import com.smartattendance.model.TimetableSession;
 import com.smartattendance.model.TimetableSession.Day;
 import com.smartattendance.model.User;
@@ -38,8 +40,11 @@ public class TeacherDashboardServlet extends HttpServlet {
             Day today = Day.fromJavaDayOfWeek(LocalDate.now().getDayOfWeek());
             List<TimetableSession> todaysSessions =
                     sessionDAO.getTodaysSessionsForTeacher(user.getId(), today);
+            Institution institution = new InstitutionDAO().getById(user.getInstitutionId());
 
+            req.setAttribute("institutionName", institution != null ? institution.getName() : "Institution");
             req.setAttribute("todaysSessions", todaysSessions);
+            req.setAttribute("sessionCount", todaysSessions.size());
             req.setAttribute("teacherName", user.getFullName());
             req.setAttribute("todayLabel", LocalDate.now().toString());
 

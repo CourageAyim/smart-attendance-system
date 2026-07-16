@@ -82,6 +82,7 @@ public class AdminUserServlet extends HttpServlet {
                 newUser.setFullName(fullName.trim());
                 newUser.setEmail(email != null ? email.trim() : "");
                 newUser.setRole(User.Role.valueOf(roleStr));
+                newUser.setInstitutionId(admin.getInstitutionId());
 
                 userDAO.addUser(newUser);
                 req.getSession().setAttribute("flashMessage",

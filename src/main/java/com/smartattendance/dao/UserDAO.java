@@ -21,6 +21,20 @@ public class UserDAO {
         return null;
     }
 
+    public User findByLogin(String login) throws SQLException {
+        String sql = "SELECT * FROM users WHERE username = ? OR email = ? OR phone = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, login);
+            ps.setString(2, login);
+            ps.setString(3, login);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return map(rs);
+            }
+        }
+        return null;
+    }
+
     public User findById(int id) throws SQLException {
         String sql = "SELECT * FROM users WHERE id = ?";
         try (Connection con = DBConnection.getConnection();
@@ -44,6 +58,43 @@ public class UserDAO {
         return list;
     }
 
+    public List<User> getUsersByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT * FROM users WHERE institution_id = ? ORDER BY full_name";
+        List<User> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(map(rs));
+            }
+        }
+        return list;
+    }
+
+    public List<User> getTeachersByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT * FROM users WHERE institution_id = ? AND role = 'TEACHER' ORDER BY full_name";
+        List<User> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(map(rs));
+            }
+        }
+        return list;
+    }
+
+    public int countTeachersByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM users WHERE institution_id = ? AND role = 'TEACHER'";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     public List<User> getAllTeachers() throws SQLException {
         String sql = "SELECT * FROM users WHERE role = 'TEACHER' ORDER BY full_name";
         List<User> list = new ArrayList<>();
@@ -56,14 +107,20 @@ public class UserDAO {
     }
 
     public boolean addUser(User u) throws SQLException {
-        String sql = "INSERT INTO users (username, password, full_name, email, role) VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO users (username, password, full_name, email, phone, role, institution_id) VALUES (?,?,?,?,?,?,?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, u.getUsername());
             ps.setString(2, u.getPassword());
             ps.setString(3, u.getFullName());
             ps.setString(4, u.getEmail());
-            ps.setString(5, u.getRole().name());
+            if (u.getPhone() != null && !u.getPhone().isBlank()) {
+                ps.setString(5, u.getPhone());
+            } else {
+                ps.setNull(5, Types.VARCHAR);
+            }
+            ps.setString(6, u.getRole().name());
+            ps.setInt   (7, u.getInstitutionId());
             return ps.executeUpdate() > 0;
         }
     }
@@ -88,13 +145,15 @@ public class UserDAO {
 
     private User map(ResultSet rs) throws SQLException {
         User u = new User();
-        u.setId       (rs.getInt      ("id"));
-        u.setUsername (rs.getString   ("username"));
-        u.setPassword (rs.getString   ("password"));
-        u.setFullName (rs.getString   ("full_name"));
-        u.setEmail    (rs.getString   ("email"));
-        u.setRole     (User.Role.valueOf(rs.getString("role")));
-        u.setCreatedAt(rs.getTimestamp("created_at"));
+        u.setId           (rs.getInt      ("id"));
+        u.setUsername     (rs.getString   ("username"));
+        u.setPassword     (rs.getString   ("password"));
+        u.setFullName     (rs.getString   ("full_name"));
+        u.setEmail        (rs.getString   ("email"));
+        u.setPhone        (rs.getString   ("phone"));
+        u.setRole         (User.Role.valueOf(rs.getString("role")));
+        u.setInstitutionId(rs.getInt      ("institution_id"));
+        u.setCreatedAt    (rs.getTimestamp("created_at"));
         return u;
     }
 }

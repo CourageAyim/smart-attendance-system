@@ -28,10 +28,10 @@ public class AdminSubjectServlet extends HttpServlet {
 
         try {
             // Show offerings (subject + class + teacher) not raw subjects
-            List<SubjectOffering>  offerings = offeringDAO.getAllOfferings();
-            List<Subject>          subjects  = subjectDAO.getAllSubjects();
-            Map<Integer, String>   classes   = classDAO.getAllClasses();
-            List<User>             teachers  = userDAO.getAllTeachers();
+            List<SubjectOffering>  offerings = offeringDAO.getAllOfferingsByInstitution(admin.getInstitutionId());
+            List<Subject>          subjects  = subjectDAO.getAllSubjectsByInstitution(admin.getInstitutionId());
+            Map<Integer, String>   classes   = classDAO.getAllClassesByInstitution(admin.getInstitutionId());
+            List<User>             teachers  = userDAO.getTeachersByInstitution(admin.getInstitutionId());
 
             req.setAttribute("offerings", offerings);
             req.setAttribute("subjects",  subjects);
@@ -93,7 +93,7 @@ public class AdminSubjectServlet extends HttpServlet {
                 }
 
                 // Step B: create the offering (subject + class + teacher)
-                if (offeringDAO.offeringExists(subjectId, classId, teacherId)) {
+                if (offeringDAO.offeringExists(subjectId, classId, teacherId, admin.getInstitutionId())) {
                     req.getSession().setAttribute("flashMessage",
                         "This subject is already assigned to that class and teacher.");
                     resp.sendRedirect(req.getContextPath() + "/admin/subjects");
@@ -104,6 +104,7 @@ public class AdminSubjectServlet extends HttpServlet {
                 offering.setSubjectId(subjectId);
                 offering.setClassId(classId);
                 offering.setTeacherId(teacherId);
+                offering.setInstitutionId(admin.getInstitutionId());
                 offeringDAO.addOffering(offering);
 
                 req.getSession().setAttribute("flashMessage", "Subject offering created successfully.");

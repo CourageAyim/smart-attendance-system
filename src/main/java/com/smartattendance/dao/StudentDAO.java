@@ -113,6 +113,33 @@ public class StudentDAO {
         }
     }
 
+    public int countStudentsByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM students s "
+                   + "JOIN classes c ON s.class_id = c.id "
+                   + "WHERE c.institution_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public int getInstitutionIdByStudentId(int studentId) throws SQLException {
+        String sql = "SELECT c.institution_id FROM students s "
+                   + "JOIN classes c ON s.class_id = c.id "
+                   + "WHERE s.id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt("institution_id");
+            }
+        }
+        return 0;
+    }
+
     private Student map(ResultSet rs) throws SQLException {
         Student s = new Student();
         s.setId          (rs.getInt       ("id"));

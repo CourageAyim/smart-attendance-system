@@ -22,7 +22,7 @@
 
                 <form method="post" action="${pageContext.request.contextPath}/login">
                     <div class="form-group">
-                        <label for="username">Username</label>
+                        <label for="username">Username, Email, or Phone</label>
                         <input type="text" id="username" name="username" required autofocus>
                     </div>
                     <div class="form-group">

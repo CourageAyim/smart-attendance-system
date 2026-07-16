@@ -13,13 +13,28 @@
     <div class="header-bar">
         <div>
             <h1>Welcome, ${studentName}</h1>
-            <p>Student Portal</p>
+            <p>${institutionName} • Student Portal</p>
         </div>
         <div style="display:flex; gap:10px;">
             <a href="${pageContext.request.contextPath}/student/enrollment"
                class="btn">Course Enrollment</a>
             <a href="${pageContext.request.contextPath}/logout"
                class="btn btn-secondary">Logout</a>
+        </div>
+    </div>
+
+    <div class="card" style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:16px; margin-bottom:20px;">
+        <div style="text-align:center;">
+            <div style="font-size:28px; font-weight:700;">${enrollmentCount}</div>
+            <div style="color:#6B6670; font-size:13px; margin-top:6px;">Enrolled Courses</div>
+        </div>
+        <div style="text-align:center;">
+            <div style="font-size:28px; font-weight:700;">${attendancePresentCount}</div>
+            <div style="color:#6B6670; font-size:13px; margin-top:6px;">Present Records</div>
+        </div>
+        <div style="text-align:center;">
+            <div style="font-size:28px; font-weight:700;">${attendanceLateCount + attendanceAbsentCount}</div>
+            <div style="color:#6B6670; font-size:13px; margin-top:6px;">Late / Absent Today</div>
         </div>
     </div>
 

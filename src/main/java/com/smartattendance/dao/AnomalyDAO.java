@@ -117,6 +117,37 @@ public class AnomalyDAO {
         }
     }
 
+    public int countPendingFlagsByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM anomaly_flags af "
+                   + "JOIN subject_offerings o ON af.offering_id = o.id "
+                   + "WHERE af.admin_reviewed=FALSE AND o.institution_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public List<AnomalyFlag> getPendingFlagsByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT af.*, sub.name AS subject_name "
+                   + "FROM anomaly_flags af "
+                   + "JOIN subject_offerings o ON af.offering_id = o.id "
+                   + "JOIN subjects sub ON o.subject_id = sub.id "
+                   + "WHERE af.admin_reviewed = FALSE AND o.institution_id = ? "
+                   + "ORDER BY af.flag_date DESC";
+        List<AnomalyFlag> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(map(rs));
+            }
+        }
+        return list;
+    }
+
     private AnomalyFlag map(ResultSet rs) throws SQLException {
         AnomalyFlag f = new AnomalyFlag();
         f.setId           (rs.getInt      ("id"));

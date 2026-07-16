@@ -1,8 +1,10 @@
 package com.smartattendance.service;
 
 import com.smartattendance.dao.AttendanceDAO;
+import com.smartattendance.dao.InstitutionDAO;
 import com.smartattendance.dao.StudentDAO;
 import com.smartattendance.model.Attendance;
+import com.smartattendance.model.Institution;
 import com.smartattendance.model.Student;
 import com.smartattendance.util.DBConnection;
 import com.twilio.Twilio;
@@ -20,8 +22,9 @@ public class SmsService {
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final AttendanceDAO attendanceDAO = new AttendanceDAO();
-    private final StudentDAO    studentDAO    = new StudentDAO();
+    private final AttendanceDAO attendanceDAO   = new AttendanceDAO();
+    private final StudentDAO    studentDAO      = new StudentDAO();
+    private final InstitutionDAO institutionDAO = new InstitutionDAO();
 
     private static boolean twilioInitialized = false;
 
@@ -42,6 +45,17 @@ public class SmsService {
     
     public int sendTodaysDigests() throws SQLException {
         List<Integer> studentIds = attendanceDAO.getStudentIdsWithIssuesToday();
+        int sentCount = 0;
+        for (int studentId : studentIds) {
+            if (sendDigestForStudent(studentId, LocalDate.now())) {
+                sentCount++;
+            }
+        }
+        return sentCount;
+    }
+
+    public int sendTodaysDigestsForInstitution(int institutionId) throws SQLException {
+        List<Integer> studentIds = attendanceDAO.getStudentIdsWithIssuesTodayByInstitution(institutionId);
         int sentCount = 0;
         for (int studentId : studentIds) {
             if (sendDigestForStudent(studentId, LocalDate.now())) {
@@ -79,18 +93,21 @@ public class SmsService {
         Student student = studentDAO.getStudentById(studentId);
         if (student == null) return false;
 
-        String message = buildDigestMessage(student.getFullName(), date, absentSubjects, lateSubjects);
+        int institutionId = studentDAO.getInstitutionIdByStudentId(studentId);
+        Institution institution = institutionDAO.getById(institutionId);
+        String schoolType = institution != null ? institution.getCategory().name() : "PRIMARY";
+        String message = buildDigestMessage(student.getFullName(), date, absentSubjects, lateSubjects, schoolType);
 
         boolean sent = sendSms(student.getParentPhone(), message);
-        logToDatabase(studentId, student.getParentPhone(), message,
+        logToDatabase(studentId, institutionId, student.getParentPhone(), message,
                 sent ? "SENT" : "FAILED");
         return sent;
     }
 
    private String buildDigestMessage(String studentName, LocalDate date,
-                                      List<String> absent, List<String> late) {
-        String schoolType = com.smartattendance.service.ConfigService.getSchoolType();
-        String dateStr    = date.format(DATE_FMT);
+                                      List<String> absent, List<String> late,
+                                      String schoolType) {
+        String dateStr = date.format(DATE_FMT);
 
         if ("PRIMARY".equals(schoolType)) {
             return String.format(
@@ -160,12 +177,47 @@ public class SmsService {
         return list;
     }
 
+    public List<SmsLogRow> getRecentLogsByInstitution(int institutionId, int limit) throws SQLException {
+        String sql = "SELECT l.*, s.full_name AS student_name "
+                   + "FROM sms_log l "
+                   + "JOIN students s ON l.student_id = s.id "
+                   + "WHERE l.institution_id = ? "
+                   + "ORDER BY l.sent_at DESC LIMIT ?";
+        List<SmsLogRow> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new SmsLogRow(
+                        rs.getInt("id"), rs.getString("student_name"),
+                        rs.getString("parent_phone"), rs.getString("message"),
+                        rs.getString("status"), rs.getTimestamp("sent_at")
+                    ));
+                }
+            }
+        }
+        return list;
+    }
+
     public int countSmsSentToday() throws SQLException {
         String sql = "SELECT COUNT(*) FROM sms_log WHERE DATE(sent_at) = CURDATE() AND status = 'SENT'";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    public int countSmsSentTodayByInstitution(int institutionId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM sms_log WHERE DATE(sent_at) = CURDATE() AND status = 'SENT' AND institution_id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, institutionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
         }
     }
 
@@ -211,14 +263,15 @@ public class SmsService {
         }
     }
 
-    private void logToDatabase(int studentId, String phone, String message, String status) {
-        String sql = "INSERT INTO sms_log (student_id, parent_phone, message, status) VALUES (?,?,?,?)";
+    private void logToDatabase(int studentId, int institutionId, String phone, String message, String status) {
+        String sql = "INSERT INTO sms_log (student_id, institution_id, parent_phone, message, status) VALUES (?,?,?,?,?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt   (1, studentId);
-            ps.setString(2, phone);
-            ps.setString(3, message);
-            ps.setString(4, status);
+            ps.setInt   (2, institutionId);
+            ps.setString(3, phone);
+            ps.setString(4, message);
+            ps.setString(5, status);
             ps.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();

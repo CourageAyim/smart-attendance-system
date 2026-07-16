@@ -1,8 +1,10 @@
 package com.smartattendance.servlet;
 
 import com.smartattendance.dao.AttendanceDAO;
+import com.smartattendance.dao.InstitutionDAO;
 import com.smartattendance.model.Attendance;
 import com.smartattendance.model.Enrollment;
+import com.smartattendance.model.Institution;
 import com.smartattendance.model.User;
 import com.smartattendance.model.Student;
 import com.smartattendance.service.EnrollmentService;
@@ -29,8 +31,10 @@ public class StudentDashboardServlet extends HttpServlet {
         if (user == null) return;
 
         try {
+            Institution institution = new InstitutionDAO().getById(user.getInstitutionId());
             Student student = enrollmentService.getLinkedStudent(user.getFullName());
 
+            req.setAttribute("institutionName", institution != null ? institution.getName() : "Institution");
             if (student == null) {
                 req.setAttribute("error",
                     "No student record found for your account. "
@@ -45,12 +49,27 @@ public class StudentDashboardServlet extends HttpServlet {
             List<Enrollment>   enrolled   = enrollmentService.getEnrolledCourses(student.getId());
             List<Attendance>   recent     = attendanceDAO.getAttendanceByStudent(student.getId());
 
-            req.setAttribute("studentName",  user.getFullName());
-            req.setAttribute("student",      student);
-            req.setAttribute("openPeriod",   openPeriod);
-            req.setAttribute("nextPeriod",   nextPeriod);
-            req.setAttribute("enrolled",     enrolled);
-            req.setAttribute("recentAttendance", recent.subList(0, Math.min(recent.size(), 10)));
+            int presentCount = 0;
+            int lateCount = 0;
+            int absentCount = 0;
+            for (Attendance a : recent) {
+                switch (a.getStatus()) {
+                    case PRESENT: presentCount++; break;
+                    case LATE:    lateCount++;    break;
+                    case ABSENT:  absentCount++;  break;
+                }
+            }
+
+            req.setAttribute("studentName",            user.getFullName());
+            req.setAttribute("student",                student);
+            req.setAttribute("openPeriod",             openPeriod);
+            req.setAttribute("nextPeriod",             nextPeriod);
+            req.setAttribute("enrolled",               enrolled);
+            req.setAttribute("enrollmentCount",        enrolled.size());
+            req.setAttribute("recentAttendance",       recent.subList(0, Math.min(recent.size(), 10)));
+            req.setAttribute("attendancePresentCount", presentCount);
+            req.setAttribute("attendanceLateCount",    lateCount);
+            req.setAttribute("attendanceAbsentCount",  absentCount);
 
             req.getRequestDispatcher("/student-dashboard.jsp").forward(req, resp);
 
